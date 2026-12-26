@@ -427,15 +427,6 @@ unsafe fn prefetch_read(ptr: *const u8) {
     unsafe { _mm_prefetch(ptr.cast::<i8>(), _MM_HINT_T0) };
 }
 
-/// Prefetch with non-temporal hint – data used once, discard quickly.
-#[cfg(target_arch = "x86_64")]
-#[target_feature(enable = "sse")]
-#[inline]
-unsafe fn prefetch_nta(ptr: *const u8) {
-    // SAFETY: _mm_prefetch is a hint only with no memory safety requirements; ptr may be invalid.
-    unsafe { _mm_prefetch(ptr.cast::<i8>(), _MM_HINT_NTA) };
-}
-
 /// Prefetch data into L2+ cache.
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "sse")]
@@ -455,16 +446,6 @@ unsafe fn prefetch_read(ptr: *const u8) {
     };
 }
 
-/// Prefetch with non-temporal hint – data used once, discard quickly.
-#[cfg(target_arch = "aarch64")]
-#[inline]
-unsafe fn prefetch_nta(ptr: *const u8) {
-    // SAFETY: prfm is a hint only with no memory safety requirements; ptr may be invalid.
-    unsafe {
-        core::arch::asm!("prfm pldl1strm, [{0}]", in(reg) ptr, options(nostack, readonly, preserves_flags));
-    };
-}
-
 /// Prefetch data into L2+ cache.
 #[cfg(target_arch = "aarch64")]
 #[inline]
@@ -477,9 +458,6 @@ unsafe fn prefetch_read_l2(ptr: *const u8) {
 
 #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
 unsafe fn prefetch_read(_ptr: *const u8) {}
-
-#[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
-unsafe fn prefetch_nta(_ptr: *const u8) {}
 
 #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
 unsafe fn prefetch_read_l2(_ptr: *const u8) {}
@@ -530,14 +508,6 @@ const KEEP_OLD: u8 = 2;
 const MIN_BUCKETS: usize = 8;
 
 const SCAN_PREFETCH_HOMES: usize = 4;
-
-#[inline(always)]
-fn next_home(cursor: u64, mask: u64) -> u64 {
-    (cursor | !mask)
-        .reverse_bits()
-        .wrapping_add(1)
-        .reverse_bits()
-}
 
 #[inline(always)]
 fn next_probe(pos: usize, step: &mut usize, mask: usize) -> usize {
@@ -954,8 +924,6 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
     #[inline(always)]
     fn insert_inner<const MODE: u8>(&mut self, value: E::Value) -> Option<E::Value> {
         let ctrl = self.ctrl_ptr();
-        // SAFETY: prefetch is only a hint, ctrl points to the live table.
-        unsafe { prefetch_nta(ctrl) };
         let key = E::extract(&value);
         let hash = self.make_hash(key);
         let h2 = ctrl::h2(hash);
@@ -1066,14 +1034,6 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
         let mut pos = self.probe_start(hash);
         let mut step = 0;
         let ctrl = self.ctrl_ptr();
-        // SAFETY: hint only with no memory touches
-        unsafe {
-            // Prefetch the heap-allocated memory region to resolve potential TLB and
-            // cache misses. This is intended to overlap with execution of calculating the
-            // hash for a key.
-
-            prefetch_nta(ctrl);
-        }
 
         loop {
             // SAFETY: pos < cap, ctrl has cap + GROUP_WIDTH bytes, so pos..pos+GROUP_WIDTH is within allocation.
@@ -1328,10 +1288,6 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
         let mut step = 0;
         let mut insert_slot: usize = usize::MAX;
         let ctrl = self.ctrl_ptr();
-        // SAFETY: hint only with no memory touches
-        unsafe {
-            prefetch_nta(ctrl);
-        }
 
         loop {
             // SAFETY: pos < cap, ctrl has cap + GROUP_WIDTH bytes, so pos..pos+GROUP_WIDTH is within allocation.
@@ -1541,19 +1497,21 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
         }
         let mask = self.mask as u64;
         let ctrl = self.ctrl_ptr();
+        let high = (!mask).reverse_bits();
         let mut v = cursor;
-        let mut ahead = v;
+        let mut at = cursor.reverse_bits();
+        let mut ahead = at;
         for _ in 0..SCAN_PREFETCH_HOMES {
-            ahead = next_home(ahead, mask);
+            ahead = (ahead | high).wrapping_add(1);
         }
         for _ in 0..budget.max(1) {
-            let soon = (ahead & mask) as usize;
+            let soon = (ahead.reverse_bits() & mask) as usize;
             // SAFETY: prefetch is only a hint, soon < cap (masked).
             unsafe {
                 prefetch_read(ctrl.add(soon));
                 prefetch_read(self.slot_mut(soon).cast::<u8>());
             }
-            ahead = next_home(ahead, mask);
+            ahead = (ahead | high).wrapping_add(1);
             let home = (v & mask) as usize;
             let mut pos = home;
             let mut step = 0;
@@ -1581,7 +1539,8 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
                 }
                 pos = self.next_group(pos, &mut step);
             }
-            v = next_home(v, mask);
+            at = (at | high).wrapping_add(1);
+            v = at.reverse_bits();
             if v == 0 {
                 return 0;
             }
