@@ -1,8 +1,8 @@
 //! Allocator API shim for stable Rust via `allocator-api2`.
 //!
 //! Two-tier cfg
-//! 1. `feature = "allocator-api2"` (default) — polyfill crate
-//! 2. Neither — minimal custom trait + Global fallback
+//! 1. `feature = "allocator-api2"` (default): polyfill crate
+//! 2. Neither: minimal custom trait + Global fallback
 
 use core::ptr::NonNull;
 use std::alloc::Layout;
@@ -22,14 +22,14 @@ pub(crate) fn do_alloc<A: Allocator>(alloc: &A, layout: Layout) -> Result<NonNul
     }
 }
 
-// --- Tier 2: fallback — minimal Allocator trait ------------------------------
+// --- Tier 2: fallback, minimal Allocator trait ------------------------------
 
 #[cfg(not(feature = "allocator-api2"))]
 mod fallback {
     use core::ptr::NonNull;
     use std::alloc::{self, Layout};
 
-    /// Minimal Allocator trait — allocate/deallocate only.
+    /// Minimal Allocator trait, only allocate and deallocate
     ///
     /// # Safety
     /// Implementations must return valid pointers with correct layout.
@@ -44,7 +44,7 @@ mod fallback {
         unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout);
     }
 
-    /// Global allocator — wraps `std::alloc::alloc/dealloc`.
+    /// Global allocator, wraps `std::alloc::alloc/dealloc`
     #[derive(Copy, Clone, Default)]
     pub struct Global;
 

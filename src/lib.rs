@@ -4,13 +4,13 @@
 //!
 //! A flat hash map based on Google's SwissTable design (used in Abseil C++),
 //! Key design points:
-//! 1. **Flat storage** — contiguous array, cache-friendly.
-//! 2. **Control bytes** — 1-byte metadata per slot (7-bit h2 hash or marker).
-//! 3. **SIMD probing** — 16 control bytes checked in one SSE2 instruction.
-//! 4. **Triangular group probing** — the step grows by one group on every collision.
+//! 1. **Flat storage**: one contiguous array, good for the cache
+//! 2. **Control bytes**: 1 byte per slot, 7 bits of the hash or a marker
+//! 3. **SIMD probing**: 16 control bytes checked in one SSE2 instruction
+//! 4. **Triangular group probing**: the step grows by one group on every collision
 //!
 
-/// Allocator API shim — see `alloc.rs`.
+/// Allocator API shim, see `alloc.rs`
 mod alloc;
 use crate::alloc::{Allocator, Global, do_alloc};
 
@@ -92,7 +92,7 @@ fn unlikely(b: bool) -> bool {
     }
 }
 
-/// FxHash — multiply-rotate hash from Firefox / rustc.
+/// FxHash, multiply-rotate hash from Firefox / rustc.
 /// Non-cryptographic, very fast for hash tables.
 pub struct FxHasher {
     hash: u64,
@@ -317,7 +317,7 @@ impl std::hash::Hasher for AutoHasher {
 }
 
 /// Default `BuildHasher` for probemap.
-/// Creates `AutoHasher` — FxHash for ints, folded multiply for bytes.
+/// Creates `AutoHasher`: FxHash for ints, folded multiply for bytes
 #[derive(Clone, Default)]
 pub struct AutoBuildHasher;
 
@@ -330,7 +330,7 @@ impl std::hash::BuildHasher for AutoBuildHasher {
     }
 }
 
-/// Default `BuildHasher` for probemap — `AutoBuildHasher`.
+/// Default `BuildHasher` for probemap, `AutoBuildHasher`
 pub type DefaultHashBuilder = AutoBuildHasher;
 
 // =============================================================================
@@ -365,7 +365,7 @@ pub trait KeyExtract {
     fn extract(value: &Self::Value) -> &Self::Key;
 }
 
-/// Standard `(K, V)` extraction — key is the first element.
+/// Standard `(K, V)` extraction, the key is the first element
 pub struct PairExtract<K, V>(PhantomData<fn() -> (K, V)>);
 
 impl<K: std::hash::Hash + PartialEq, V> KeyExtract for PairExtract<K, V> {
@@ -393,9 +393,9 @@ impl<T: std::hash::Hash + PartialEq> KeyExtract for SelfExtract<T> {
 /// Control byte constants
 ///
 /// Values:
-/// - `0x00..=0x7F` — FULL: slot occupied, stores h2 (top 7 bits of hash)
-/// - `0x80` — EMPTY: slot never used
-/// - `0xFE` — DELETED: tombstone
+/// - `0x00..=0x7F` FULL: slot occupied, stores h2 (top 7 bits of hash)
+/// - `0x80` EMPTY: slot never used
+/// - `0xFE` DELETED: tombstone
 ///
 /// The last `GROUP_WIDTH` bytes of the control array mirror the first
 /// `GROUP_WIDTH` bytes. This allows unaligned SIMD group loads near the end
@@ -410,7 +410,7 @@ mod ctrl {
         (c & EMPTY) == 0
     }
 
-    /// Extract h2 from hash — top 7 bits (bits 57..63).
+    /// Extract h2 from hash, the top 7 bits (57..=63)
     /// These bits are independent from the lower bits used for positioning.
     #[inline(always)]
     pub(crate) const fn h2(hash: u64) -> u8 {
@@ -551,13 +551,13 @@ unsafe fn fix_insert_slot_small(ctrl: *const u8, idx: usize) -> usize {
 /// Open-addressing hash table with SIMD probing.
 ///
 /// ## Type parameters
-/// - `E: KeyExtract` — key extraction strategy
-/// - `S: BuildHasher` — hash builder (defaults to `AutoBuildHasher`)
-/// - `A: Allocator` — memory allocator (defaults to `Global`)
+/// - `E: KeyExtract`: key extraction strategy
+/// - `S: BuildHasher`: hash builder (defaults to `AutoBuildHasher`)
+/// - `A: Allocator`: memory allocator (defaults to `Global`)
 ///
 /// ## Layout
 /// - `ctrl`: control bytes array, length = cap + GROUP_WIDTH (overflow sentinel zone)
-/// - `slots`: value array (`MaybeUninit` — not all slots are initialized)
+/// - `slots`: value array (`MaybeUninit`, not all slots are initialized)
 /// - Capacity is always a power of 2
 pub struct SwissTable<E: KeyExtract, S: BuildHasher = DefaultHashBuilder, A: Allocator = Global> {
     pub(crate) ctrl: NonNull<u8>,
@@ -575,21 +575,15 @@ pub struct SwissTable<E: KeyExtract, S: BuildHasher = DefaultHashBuilder, A: All
     pub(crate) _marker: PhantomData<fn() -> E::Value>,
 }
 
-/// Write a control byte and maintain the trailing mirror.
+/// Sets the control byte of a slot and its copy after the end of the table
 ///
-/// The first `GROUP_WIDTH` bytes are duplicated at `ctrl[cap..]` so that
-/// unaligned SIMD loads near the end of the array see the correct wrapped
-/// values instead of stale data.
-///
-/// Branchless: for `idx < GROUP_WIDTH` the second write hits the mirror zone
-/// `ctrl[cap + idx]`; for `idx >= GROUP_WIDTH` it harmlessly rewrites
-/// `ctrl[idx]` (the same byte).
+/// The first bytes are repeated at the end, so a group read near the end also sees
+/// the slots from the start
 #[inline(always)]
 unsafe fn set_ctrl(ctrl: *mut u8, mask: usize, idx: usize, value: u8) {
-    // SAFETY: idx < cap (caller invariant), ctrl array has cap + GROUP_WIDTH bytes allocated.
-    // Mirror index: (idx.wrapping_sub(GROUP_WIDTH) & mask) + GROUP_WIDTH
-    //   idx < 16 → wraps high, mask keeps low bits → cap + idx - 16 + 16 = cap + idx (mirror)
-    //   idx >= 16 → (idx - 16) & mask + 16 = idx (harmless self-write)
+    // SAFETY: idx is below cap and the array has GROUP_WIDTH more bytes, so both writes fit
+    // Slots from the first group have a copy at the end, for the others mirror is the same
+    // slot, a second write there is cheaper than a branch
     unsafe {
         let mirror = (idx.wrapping_sub(GROUP_WIDTH) & mask) + GROUP_WIDTH;
         *ctrl.add(idx) = value;
@@ -627,7 +621,7 @@ where
 }
 
 /// Compute how many slots can be filled before growing.
-/// Load factor ≈ 7/8 (87.5%), matching hashbrown.
+/// Load factor is about 7/8 (87.5%), same as hashbrown
 /// `(cap / 8) * 7` compiles to shift + subtract - no division.
 #[inline(always)]
 fn bucket_mask_to_capacity(mask: usize) -> usize {
@@ -821,7 +815,7 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
     }
 
     /// Initial probe position from lower bits of hash.
-    /// `hash & mask` — fast modulo for powers of two (mask = cap - 1).
+    /// `hash & mask`, fast modulo for powers of two (mask = cap - 1)
     #[inline(always)]
     fn probe_start(&self, hash: u64) -> usize {
         (hash as usize) & self.mask
@@ -886,7 +880,7 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
         self.insert_inner::<KEEP_OLD>(value)
     }
 
-    /// Fast insert for rehash — no duplicate check, no deleted slots.
+    /// Fast insert for rehash, no duplicate check, no deleted slots
     /// Only valid on a freshly allocated table (all EMPTY, no DELETED).
     /// Returns a mutable reference to the inserted value.
     #[inline(always)]
@@ -966,7 +960,7 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
                 mask.remove_lowest_bit();
             }
 
-            // Check for EMPTY — ends the probe chain.
+            // Check for EMPTY, it ends the probe chain
             // On the common path (no tombstones) this is the only check needed,
             // saving the match_empty_or_deleted SIMD op.
             let empty = group.match_empty();
@@ -1394,11 +1388,11 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
             let cp = ctrl.as_ptr();
             let sp = slots.as_ptr();
 
-            // Control bytes are POD — plain memcpy
+            // Control bytes are plain data, memcpy is enough
             ptr::copy_nonoverlapping(self.ctrl_ptr(), cp, cap + GROUP_WIDTH);
 
             if !std::mem::needs_drop::<E::Value>() {
-                // Copy type — bulk memcpy of entire slots array.
+                // Copy type, one memcpy of the whole slots array
                 // Unoccupied slots contain garbage MaybeUninit, which is fine
                 // because we never read them without checking ctrl first.
                 ptr::copy_nonoverlapping(
@@ -2104,7 +2098,7 @@ mod tests {
 
     type TestMap = SwissTable<TestExtract>;
 
-    // Identity hash — forces collisions for keys with same lower bits.
+    // Identity hash, forces collisions for keys with same lower bits
     #[derive(Clone, Debug, PartialEq, Eq)]
     struct IdentityKey(u32);
 

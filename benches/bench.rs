@@ -1,9 +1,9 @@
 //! Benchmarks: probemap vs hashbrown (same and different hashers).
 //!
 //! Three variants:
-//! - `probemap`    — our SwissTable + FxHasher
-//! - `hb_fxhash`   — hashbrown + our FxHasher (fair table-vs-table comparison)
-//! - `hb_foldhash`  — hashbrown + its default foldhash (production baseline)
+//! - `probemap`: our SwissTable + FxHasher
+//! - `hb_fxhash`: hashbrown + our FxHasher (fair table-vs-table comparison)
+//! - `hb_foldhash`: hashbrown + its default foldhash (production baseline)
 //!
 //! Run: `cargo bench`
 //! HTML report: target/criterion/report/index.html
@@ -432,7 +432,7 @@ fn bench_clone(c: &mut Criterion) {
 }
 
 // ---------------------------------------------------------------------------
-// Byte-key benchmarks — exercises Hasher::write(bytes) path
+// Byte-key benchmarks, for the Hasher::write(bytes) path
 // probemap: AutoHasher -> fx_write, two 8-byte loads for keys of 8 to 16 bytes
 // probemap_fx and hb_fxhash: the same FxBuildHasher, so only the tables differ
 // hb_foldhash: foldhash default
