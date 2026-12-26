@@ -98,7 +98,7 @@ impl<K: Hash + Eq, V, S: BuildHasher, A: Allocator> HashMap<K, V, S, A> {
         self.table.shrink_to_fit();
     }
 
-    #[inline]
+    #[inline(always)]
     pub fn insert(&mut self, k: K, v: V) -> Option<V> {
         self.table.replace((k, v)).map(|(_, v)| v)
     }

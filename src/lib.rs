@@ -883,6 +883,7 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
     ///
     /// If the key already exists, the value is overwritten.
     /// Grows automatically when load factor is exceeded.
+    #[inline(always)]
     pub fn insert(&mut self, value: E::Value) {
         if unlikely(self.mask == 0) {
             self.ensure_capacity();
@@ -890,6 +891,7 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
         self.insert_inner::<OVERWRITE>(value);
     }
 
+    #[inline(always)]
     pub fn replace(&mut self, value: E::Value) -> Option<E::Value> {
         if unlikely(self.mask == 0) {
             self.ensure_capacity();
@@ -939,7 +941,7 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
     }
 
     // /// Inner insert with duplicate check.
-    #[inline]
+    #[inline(always)]
     fn insert_inner<const MODE: u8>(&mut self, value: E::Value) -> Option<E::Value> {
         let ctrl = self.ctrl_ptr();
         // SAFETY: prefetch is only a hint, ctrl points to the live table.

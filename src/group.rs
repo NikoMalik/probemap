@@ -35,6 +35,22 @@ mod imp {
 
         #[inline(always)]
         pub(crate) fn match_byte(&self, byte: u8) -> BitMask {
+            #[cfg(all(target_feature = "avx512bw", target_feature = "avx512vl", not(miri)))]
+            // SAFETY: avx512vl implies AVX, the asm only reads two registers and writes two outputs.
+            unsafe {
+                let mask: u32;
+                core::arch::asm!(
+                    "vpcmpeqb {cmp}, {ctrl}, {tag}",
+                    "vpmovmskb {mask:e}, {cmp}",
+                    cmp = out(xmm_reg) _,
+                    ctrl = in(xmm_reg) self.ctrl,
+                    tag = in(xmm_reg) _mm_set1_epi8(byte as i8),
+                    mask = lateout(reg) mask,
+                    options(pure, nomem, nostack, preserves_flags),
+                );
+                BitMask(mask as u16)
+            }
+            #[cfg(not(all(target_feature = "avx512bw", target_feature = "avx512vl", not(miri))))]
             // SAFETY: SSE2 is always available on x86_64.
             unsafe {
                 let cmp = _mm_cmpeq_epi8(self.ctrl, _mm_set1_epi8(byte as i8));
