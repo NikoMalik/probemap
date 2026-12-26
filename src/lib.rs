@@ -1682,32 +1682,28 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
             ptr::copy_nonoverlapping(ctrl, ctrl.add(cap.max(GROUP_WIDTH)), cap.min(GROUP_WIDTH));
 
             let slots = table.slots_ptr();
-            'outer: for i in 0..cap {
-                if *ctrl.add(i) != ctrl::DELETED {
-                    continue;
-                }
-                let src = slots.add(i * size);
-                loop {
-                    let hash = table.make_hash(E::extract(&*src.cast::<E::Value>()));
-                    let h2 = ctrl::h2(hash);
-                    let new_i = table.find_insert_slot(hash);
-
-                    if new_i == i {
-                        set_ctrl(ctrl, mask, i, h2);
-                        continue 'outer;
-                    }
-
-                    let prev = *ctrl.add(new_i);
-                    set_ctrl(ctrl, mask, new_i, h2);
-                    let dst = slots.add(new_i * size);
-                    if prev == ctrl::EMPTY {
+            let mut base = 0;
+            while base < cap {
+                let mut pending = Group::load_aligned(ctrl.add(base)).match_byte(ctrl::DELETED);
+                while pending.any() {
+                    let i = base + pending.lowest_set_bit();
+                    pending.remove_lowest_bit();
+                    let src = slots.add(i * size);
+                    while *ctrl.add(i) == ctrl::DELETED {
+                        let hash = table.make_hash(E::extract(&*src.cast::<E::Value>()));
+                        let new_i = table.find_insert_slot(hash);
+                        let dst = slots.add(new_i * size);
+                        if unlikely(new_i != i && *ctrl.add(new_i) == ctrl::DELETED) {
+                            set_ctrl(ctrl, mask, new_i, ctrl::h2(hash));
+                            ptr::swap_nonoverlapping(src, dst, size);
+                            continue;
+                        }
                         set_ctrl(ctrl, mask, i, ctrl::EMPTY);
-                        ptr::copy_nonoverlapping(src, dst, size);
-                        continue 'outer;
+                        set_ctrl(ctrl, mask, new_i, ctrl::h2(hash));
+                        ptr::copy(src, dst, size);
                     }
-                    debug_assert_eq!(prev, ctrl::DELETED);
-                    ptr::swap_nonoverlapping(src, dst, size);
                 }
+                base += GROUP_WIDTH;
             }
         }
         table.growth_left = bucket_mask_to_capacity(mask) - table.len;
