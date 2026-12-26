@@ -227,6 +227,11 @@ impl BitMask {
     }
 
     #[inline(always)]
+    pub(crate) fn before(self, stop: Self) -> Self {
+        BitMask(self.0 & stop.0.wrapping_sub(1) & !stop.0)
+    }
+
+    #[inline(always)]
     pub(crate) fn remove_lowest_bit(&mut self) {
         self.0 &= self.0 - 1;
     }

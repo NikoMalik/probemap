@@ -529,6 +529,16 @@ const KEEP_OLD: u8 = 2;
 
 const MIN_BUCKETS: usize = 8;
 
+const SCAN_PREFETCH_HOMES: usize = 4;
+
+#[inline(always)]
+fn next_home(cursor: u64, mask: u64) -> u64 {
+    (cursor | !mask)
+        .reverse_bits()
+        .wrapping_add(1)
+        .reverse_bits()
+}
+
 #[inline(always)]
 fn next_probe(pos: usize, step: &mut usize, mask: usize) -> usize {
     if cfg!(probemap_linear) {
@@ -1532,14 +1542,29 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
         let mask = self.mask as u64;
         let ctrl = self.ctrl_ptr();
         let mut v = cursor;
+        let mut ahead = v;
+        for _ in 0..SCAN_PREFETCH_HOMES {
+            ahead = next_home(ahead, mask);
+        }
         for _ in 0..budget.max(1) {
+            let soon = (ahead & mask) as usize;
+            // SAFETY: prefetch is only a hint, soon < cap (masked).
+            unsafe {
+                prefetch_read(ctrl.add(soon));
+                prefetch_read(self.slot_mut(soon).cast::<u8>());
+            }
+            ahead = next_home(ahead, mask);
             let home = (v & mask) as usize;
             let mut pos = home;
             let mut step = 0;
             loop {
                 // SAFETY: pos < cap, ctrl has cap + GROUP_WIDTH bytes, so pos..pos+GROUP_WIDTH is within allocation.
                 let group = unsafe { Group::load(ctrl.add(pos)) };
+                let empty = group.match_empty();
                 let mut full = group.match_full();
+                if likely(self.mask >= GROUP_WIDTH - 1) {
+                    full = full.before(empty);
+                }
                 while full.any() {
                     let idx = (pos + full.lowest_set_bit()) & self.mask;
                     // SAFETY: idx < cap (masked) and the slot is FULL, so it holds an initialized value.
@@ -1549,15 +1574,14 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
                     }
                     full.remove_lowest_bit();
                 }
-                // Every value with this home sits before the first group with an EMPTY
-                // slot, the same place where `find` stops.
-                if group.match_empty().any() {
+                // Every value with this home sits before the first EMPTY slot, only tables
+                // smaller than a group do not keep that order inside the group.
+                if empty.any() {
                     break;
                 }
                 pos = self.next_group(pos, &mut step);
             }
-            v |= !mask;
-            v = v.reverse_bits().wrapping_add(1).reverse_bits();
+            v = next_home(v, mask);
             if v == 0 {
                 return 0;
             }
@@ -1682,14 +1706,6 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
         }
     }
 
-    #[inline(always)]
-    fn is_in_same_group(&self, a: usize, b: usize, hash: u64) -> bool {
-        let start = self.probe_start(hash);
-        let ga = (a.wrapping_sub(start) & self.mask) / GROUP_WIDTH;
-        let gb = (b.wrapping_sub(start) & self.mask) / GROUP_WIDTH;
-        ga == gb
-    }
-
     #[cold]
     #[inline(never)]
     fn rehash_in_place(&mut self) {
@@ -1723,7 +1739,7 @@ impl<E: KeyExtract, S: BuildHasher, A: Allocator> SwissTable<E, S, A> {
                     let h2 = ctrl::h2(hash);
                     let new_i = table.find_insert_slot(hash);
 
-                    if likely(table.is_in_same_group(i, new_i, hash)) {
+                    if new_i == i {
                         set_ctrl(ctrl, mask, i, h2);
                         continue 'outer;
                     }
@@ -2545,6 +2561,43 @@ mod tests {
             assert_eq!(map.get(k).map(|(_, mv)| mv), Some(v), "key {k}");
         }
         assert!(map.capacity() <= 16384, "capacity {}", map.capacity());
+    }
+
+    #[test]
+    fn test_scan_sees_every_value_once_after_rehash_in_place() {
+        for cap in [7usize, 14, 28, 448, 3584] {
+            let mut t = SwissTable::<PairExtract<u64, u64>>::with_capacity(cap);
+            let mut next = 0u64;
+            for round in 0..20u64 {
+                while t.headroom() > 0 {
+                    t.insert((next, next));
+                    next += 1;
+                }
+                let keys: Vec<u64> = t.iter().map(|v| v.0).collect();
+                for k in keys {
+                    if (k ^ round).wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 62 != 0 {
+                        t.remove(&k);
+                    }
+                }
+                t.rehash_in_place();
+                let mut want: Vec<u64> = t.iter().map(|v| v.0).collect();
+                want.sort_unstable();
+                let mut got = Vec::new();
+                let mut cursor = 0;
+                loop {
+                    cursor = t.scan(cursor, 3, |v| got.push(v.0));
+                    if cursor == 0 {
+                        break;
+                    }
+                }
+                got.sort_unstable();
+                assert_eq!(got, want, "cap {cap} round {round}");
+                assert!(
+                    want.iter().all(|k| t.contains(k)),
+                    "cap {cap} round {round}"
+                );
+            }
+        }
     }
 
     #[test]
