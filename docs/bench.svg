@@ -1,92 +1,85 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="760" height="556" viewBox="0 0 760 556" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="552" viewBox="0 0 760 552" font-family="-apple-system,Segoe UI,Helvetica,Arial,sans-serif">
 <style>
 .bg{fill:#fcfcfb}.t1{fill:#0b0b0b}.t2{fill:#52514e}.grid{stroke:#e4e3df}.ref{stroke:#52514e}.s1{fill:#2a78d6}.s2{fill:#eb6834}.s3{fill:#1baf7a}.s4{fill:#8a63d2}.good{fill:#1f7a3a}.bad{fill:#b3261e}
 @media (prefers-color-scheme: dark){.bg{fill:#1a1a19}.t1{fill:#f0efec}.t2{fill:#c3c2b7}.grid{stroke:#3a3936}.ref{stroke:#c3c2b7}.s1{fill:#3987e5}.s2{fill:#d95926}.s3{fill:#199e70}.s4{fill:#a07ee8}.good{fill:#5cc27a}.bad{fill:#f07a72}}
 </style>
 <rect width="100%" height="100%" rx="8" class="bg"/>
-<text x="16" y="28" font-size="16" font-weight="600" class="t1">probemap vs hashbrown 0.15, n=10000</text>
+<text x="16" y="28" font-size="16" font-weight="600" class="t1">probemap vs hashbrown 0.15, n=10000, target-cpu=native</text>
 <text x="16" y="47" font-size="12" class="t2">Time relative to the faster hashbrown setup (1.0), shorter is faster</text>
 <rect x="16" y="56" width="10" height="10" rx="2" class="s1"/><text x="31" y="65" font-size="12" class="t2">probemap</text>
 <rect x="103.8" y="56" width="10" height="10" rx="2" class="s2"/><text x="118.8" y="65" font-size="12" class="t2">hashbrown + fxhash</text>
 <rect x="257.6" y="56" width="10" height="10" rx="2" class="s3"/><text x="272.6" y="65" font-size="12" class="t2">hashbrown + foldhash</text>
-<line x1="150.0" y1="70" x2="150.0" y2="516" class="grid" stroke-width="1"/>
-<text x="150.0" y="532" font-size="11" text-anchor="middle" class="t2">0</text>
-<line x1="228.5" y1="70" x2="228.5" y2="516" class="grid" stroke-width="1"/>
-<text x="228.5" y="532" font-size="11" text-anchor="middle" class="t2">0.25</text>
-<line x1="307.1" y1="70" x2="307.1" y2="516" class="grid" stroke-width="1"/>
-<text x="307.1" y="532" font-size="11" text-anchor="middle" class="t2">0.5</text>
-<line x1="385.6" y1="70" x2="385.6" y2="516" class="grid" stroke-width="1"/>
-<text x="385.6" y="532" font-size="11" text-anchor="middle" class="t2">0.75</text>
-<line x1="464.1" y1="70" x2="464.1" y2="516" class="ref" stroke-dasharray="3 3" stroke-width="1"/>
-<text x="464.1" y="532" font-size="11" text-anchor="middle" class="t2">1</text>
-<line x1="542.7" y1="70" x2="542.7" y2="516" class="grid" stroke-width="1"/>
-<text x="542.7" y="532" font-size="11" text-anchor="middle" class="t2">1.25</text>
-<line x1="621.2" y1="70" x2="621.2" y2="516" class="grid" stroke-width="1"/>
-<text x="621.2" y="532" font-size="11" text-anchor="middle" class="t2">1.5</text>
-<text x="700" y="64" font-size="11" text-anchor="middle" class="t2">vs best hb</text>
+<line x1="150.0" y1="70" x2="150.0" y2="516" class="grid" stroke-width="1"/><text x="150.0" y="532" font-size="11" text-anchor="middle" class="t2">0</text>
+<line x1="235.0" y1="70" x2="235.0" y2="516" class="grid" stroke-width="1"/><text x="235.0" y="532" font-size="11" text-anchor="middle" class="t2">0.25</text>
+<line x1="320.0" y1="70" x2="320.0" y2="516" class="grid" stroke-width="1"/><text x="320.0" y="532" font-size="11" text-anchor="middle" class="t2">0.5</text>
+<line x1="405.0" y1="70" x2="405.0" y2="516" class="grid" stroke-width="1"/><text x="405.0" y="532" font-size="11" text-anchor="middle" class="t2">0.75</text>
+<line x1="490.0" y1="70" x2="490.0" y2="516" class="ref" stroke-dasharray="3 3" stroke-width="1"/><text x="490.0" y="532" font-size="11" text-anchor="middle" class="t2">1</text>
+<line x1="575.0" y1="70" x2="575.0" y2="516" class="grid" stroke-width="1"/><text x="575.0" y="532" font-size="11" text-anchor="middle" class="t2">1.25</text>
+<line x1="660.0" y1="70" x2="660.0" y2="516" class="grid" stroke-width="1"/><text x="660.0" y="532" font-size="11" text-anchor="middle" class="t2">1.5</text>
+<text x="712" y="64" font-size="11" text-anchor="middle" class="t2">vs best hb</text>
 <text x="140" y="89" font-size="12" text-anchor="end" class="t1">insert (random)</text>
-<rect x="150" y="77" width="284.7" height="7" rx="2" class="s1"><title>probemap: 58.2 µs (0.91x)</title></rect>
-<rect x="150" y="86" width="314.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 64.2 µs (1.00x)</title></rect>
-<rect x="150" y="95" width="328.8" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 67.2 µs (1.05x)</title></rect>
-<text x="700" y="89" font-size="12" font-weight="600" text-anchor="middle" class="good">-9%</text>
+<rect x="150" y="77" width="299.2" height="7" rx="2" class="s1"><title>probemap: 57.4 µs (0.88x)</title></rect>
+<rect x="150" y="86" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 65.2 µs (1.00x)</title></rect>
+<rect x="150" y="95" width="342.3" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 65.6 µs (1.01x)</title></rect>
+<text x="712" y="89" font-size="12" font-weight="600" text-anchor="middle" class="good">-12%</text>
 <text x="140" y="123" font-size="12" text-anchor="end" class="t1">insert (serial)</text>
-<rect x="150" y="111" width="247.6" height="7" rx="2" class="s1"><title>probemap: 46.1 µs (0.79x)</title></rect>
-<rect x="150" y="120" width="314.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 58.5 µs (1.00x)</title></rect>
-<rect x="150" y="129" width="343.3" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 63.9 µs (1.09x)</title></rect>
-<text x="700" y="123" font-size="12" font-weight="600" text-anchor="middle" class="good">-21%</text>
+<rect x="150" y="111" width="286.8" height="7" rx="2" class="s1"><title>probemap: 50.8 µs (0.84x)</title></rect>
+<rect x="150" y="120" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 60.2 µs (1.00x)</title></rect>
+<rect x="150" y="129" width="358.9" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 63.6 µs (1.06x)</title></rect>
+<text x="712" y="123" font-size="12" font-weight="600" text-anchor="middle" class="good">-16%</text>
 <text x="140" y="157" font-size="12" text-anchor="end" class="t1">grow_insert</text>
-<rect x="150" y="145" width="291.0" height="7" rx="2" class="s1"><title>probemap: 196.6 µs (0.93x)</title></rect>
-<rect x="150" y="154" width="314.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 212.3 µs (1.00x)</title></rect>
-<rect x="150" y="163" width="334.3" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 225.9 µs (1.06x)</title></rect>
-<text x="700" y="157" font-size="12" font-weight="600" text-anchor="middle" class="good">-7%</text>
+<rect x="150" y="145" width="323.6" height="7" rx="2" class="s1"><title>probemap: 197.6 µs (0.95x)</title></rect>
+<rect x="150" y="154" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 207.5 µs (1.00x)</title></rect>
+<rect x="150" y="163" width="370.4" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 226.1 µs (1.09x)</title></rect>
+<text x="712" y="157" font-size="12" font-weight="600" text-anchor="middle" class="good">-5%</text>
 <text x="140" y="191" font-size="12" text-anchor="end" class="t1">lookup (random)</text>
-<rect x="150" y="179" width="203.2" height="7" rx="2" class="s1"><title>probemap: 30.9 µs (0.65x)</title></rect>
-<rect x="150" y="188" width="314.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 47.7 µs (1.00x)</title></rect>
-<rect x="150" y="197" width="315.8" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 47.9 µs (1.01x)</title></rect>
-<text x="700" y="191" font-size="12" font-weight="600" text-anchor="middle" class="good">-35%</text>
+<rect x="150" y="179" width="202.8" height="7" rx="2" class="s1"><title>probemap: 28.4 µs (0.60x)</title></rect>
+<rect x="150" y="188" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 47.5 µs (1.00x)</title></rect>
+<rect x="150" y="197" width="359.2" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 50.2 µs (1.06x)</title></rect>
+<text x="712" y="191" font-size="12" font-weight="600" text-anchor="middle" class="good">-40%</text>
 <text x="140" y="225" font-size="12" text-anchor="end" class="t1">lookup (serial)</text>
-<rect x="150" y="213" width="201.1" height="7" rx="2" class="s1"><title>probemap: 29.4 µs (0.64x)</title></rect>
-<rect x="150" y="222" width="314.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 45.9 µs (1.00x)</title></rect>
-<rect x="150" y="231" width="326.2" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 47.7 µs (1.04x)</title></rect>
-<text x="700" y="225" font-size="12" font-weight="600" text-anchor="middle" class="good">-36%</text>
+<rect x="150" y="213" width="194.5" height="7" rx="2" class="s1"><title>probemap: 26.8 µs (0.57x)</title></rect>
+<rect x="150" y="222" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 46.9 µs (1.00x)</title></rect>
+<rect x="150" y="231" width="353.5" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 48.8 µs (1.04x)</title></rect>
+<text x="712" y="225" font-size="12" font-weight="600" text-anchor="middle" class="good">-43%</text>
 <text x="140" y="259" font-size="12" text-anchor="end" class="t1">lookup_fail</text>
-<rect x="150" y="247" width="283.5" height="7" rx="2" class="s1"><title>probemap: 32.5 µs (0.90x)</title></rect>
-<rect x="150" y="256" width="314.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 36.0 µs (1.00x)</title></rect>
-<rect x="150" y="265" width="341.3" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 39.1 µs (1.09x)</title></rect>
-<text x="700" y="259" font-size="12" font-weight="600" text-anchor="middle" class="good">-10%</text>
+<rect x="150" y="247" width="275.2" height="7" rx="2" class="s1"><title>probemap: 29.0 µs (0.81x)</title></rect>
+<rect x="150" y="256" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 35.8 µs (1.00x)</title></rect>
+<rect x="150" y="265" width="377.0" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 39.7 µs (1.11x)</title></rect>
+<text x="712" y="259" font-size="12" font-weight="600" text-anchor="middle" class="good">-19%</text>
 <text x="140" y="293" font-size="12" text-anchor="end" class="t1">insert_erase</text>
-<rect x="150" y="281" width="233.5" height="7" rx="2" class="s1"><title>probemap: 133.5 µs (0.74x)</title></rect>
-<rect x="150" y="290" width="314.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 179.5 µs (1.00x)</title></rect>
-<rect x="150" y="299" width="324.0" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 185.2 µs (1.03x)</title></rect>
-<text x="700" y="293" font-size="12" font-weight="600" text-anchor="middle" class="good">-26%</text>
+<rect x="150" y="281" width="248.6" height="7" rx="2" class="s1"><title>probemap: 132.3 µs (0.73x)</title></rect>
+<rect x="150" y="290" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 180.9 µs (1.00x)</title></rect>
+<rect x="150" y="299" width="355.2" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 189.0 µs (1.04x)</title></rect>
+<text x="712" y="293" font-size="12" font-weight="600" text-anchor="middle" class="good">-27%</text>
 <text x="140" y="327" font-size="12" text-anchor="end" class="t1">iter</text>
-<rect x="150" y="315" width="213.9" height="7" rx="2" class="s1"><title>probemap: 8.1 µs (0.68x)</title></rect>
-<rect x="150" y="324" width="322.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 12.3 µs (1.03x)</title></rect>
-<rect x="150" y="333" width="314.1" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 12.0 µs (1.00x)</title></rect>
-<text x="700" y="327" font-size="12" font-weight="600" text-anchor="middle" class="good">-32%</text>
+<rect x="150" y="315" width="226.4" height="7" rx="2" class="s1"><title>probemap: 8.3 µs (0.67x)</title></rect>
+<rect x="150" y="324" width="341.4" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 12.6 µs (1.00x)</title></rect>
+<rect x="150" y="333" width="340.0" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 12.5 µs (1.00x)</title></rect>
+<text x="712" y="327" font-size="12" font-weight="600" text-anchor="middle" class="good">-33%</text>
 <text x="140" y="361" font-size="12" text-anchor="end" class="t1">clone</text>
-<rect x="150" y="349" width="337.9" height="7" rx="2" class="s1"><title>probemap: 12.3 µs (1.08x)</title></rect>
-<rect x="150" y="358" width="314.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 11.4 µs (1.00x)</title></rect>
-<rect x="150" y="367" width="314.3" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 11.4 µs (1.00x)</title></rect>
-<text x="700" y="361" font-size="12" font-weight="600" text-anchor="middle" class="bad">+8%</text>
+<rect x="150" y="349" width="315.2" height="7" rx="2" class="s1"><title>probemap: 10.8 µs (0.93x)</title></rect>
+<rect x="150" y="358" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 11.6 µs (1.00x)</title></rect>
+<rect x="150" y="367" width="344.2" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 11.7 µs (1.01x)</title></rect>
+<text x="712" y="361" font-size="12" font-weight="600" text-anchor="middle" class="good">-7%</text>
 <text x="140" y="395" font-size="12" text-anchor="end" class="t1">insert_bytes</text>
-<rect x="150" y="383" width="346.8" height="7" rx="2" class="s1"><title>probemap: 167.4 µs (1.10x)</title></rect>
-<rect x="150" y="392" width="319.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 154.0 µs (1.02x)</title></rect>
-<rect x="150" y="401" width="314.1" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 151.6 µs (1.00x)</title></rect>
-<text x="700" y="395" font-size="12" font-weight="600" text-anchor="middle" class="bad">+10%</text>
+<rect x="150" y="383" width="273.9" height="7" rx="2" class="s1"><title>probemap: 128.9 µs (0.81x)</title></rect>
+<rect x="150" y="392" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 160.0 µs (1.00x)</title></rect>
+<rect x="150" y="401" width="343.4" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 161.6 µs (1.01x)</title></rect>
+<text x="712" y="395" font-size="12" font-weight="600" text-anchor="middle" class="good">-19%</text>
 <text x="140" y="429" font-size="12" text-anchor="end" class="t1">lookup_bytes</text>
-<rect x="150" y="417" width="297.6" height="7" rx="2" class="s1"><title>probemap: 104.4 µs (0.95x)</title></rect>
-<rect x="150" y="426" width="314.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 110.2 µs (1.00x)</title></rect>
-<rect x="150" y="435" width="350.0" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 122.8 µs (1.11x)</title></rect>
-<text x="700" y="429" font-size="12" font-weight="600" text-anchor="middle" class="good">-5%</text>
+<rect x="150" y="417" width="305.2" height="7" rx="2" class="s1"><title>probemap: 109.8 µs (0.90x)</title></rect>
+<rect x="150" y="426" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 122.3 µs (1.00x)</title></rect>
+<rect x="150" y="435" width="353.5" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 127.1 µs (1.04x)</title></rect>
+<text x="712" y="429" font-size="12" font-weight="600" text-anchor="middle" class="good">-10%</text>
 <text x="140" y="463" font-size="12" text-anchor="end" class="t1">lookup_bytes_fail</text>
-<rect x="150" y="451" width="305.1" height="7" rx="2" class="s1"><title>probemap: 64.1 µs (0.97x)</title></rect>
-<rect x="150" y="460" width="314.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 66.0 µs (1.00x)</title></rect>
-<rect x="150" y="469" width="340.3" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 71.5 µs (1.08x)</title></rect>
-<text x="700" y="463" font-size="12" font-weight="600" text-anchor="middle" class="good">-3%</text>
+<rect x="150" y="451" width="312.1" height="7" rx="2" class="s1"><title>probemap: 67.1 µs (0.92x)</title></rect>
+<rect x="150" y="460" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 73.1 µs (1.00x)</title></rect>
+<rect x="150" y="469" width="374.8" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 80.5 µs (1.10x)</title></rect>
+<text x="712" y="463" font-size="12" font-weight="600" text-anchor="middle" class="good">-8%</text>
 <text x="140" y="497" font-size="12" text-anchor="end" class="t1">grow_insert_bytes</text>
-<rect x="150" y="485" width="324.0" height="7" rx="2" class="s1"><title>probemap: 308.9 µs (1.03x)</title></rect>
-<rect x="150" y="494" width="314.1" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 299.5 µs (1.00x)</title></rect>
-<rect x="150" y="503" width="398.9" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 380.4 µs (1.27x)</title></rect>
-<text x="700" y="497" font-size="12" font-weight="600" text-anchor="middle" class="bad">+3%</text>
+<rect x="150" y="485" width="314.5" height="7" rx="2" class="s1"><title>probemap: 292.3 µs (0.92x)</title></rect>
+<rect x="150" y="494" width="340.0" height="7" rx="2" class="s2"><title>hashbrown + fxhash: 316.0 µs (1.00x)</title></rect>
+<rect x="150" y="503" width="358.7" height="7" rx="2" class="s3"><title>hashbrown + foldhash: 333.3 µs (1.05x)</title></rect>
+<text x="712" y="497" font-size="12" font-weight="600" text-anchor="middle" class="good">-8%</text>
 </svg>

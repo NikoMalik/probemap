@@ -124,26 +124,59 @@ Also implements `Extend`, `FromIterator`, `IntoIterator` (owned, `&`, `&mut`), `
 
 Median time for 10 000 operations, lower is better. The last column compares probemap with the faster of the two hashbrown setups.
 
-![benchmarks](docs/bench.svg)
+### `target-cpu=native`
+
+![benchmarks, native build](docs/bench.svg)
 
 | Benchmark | probemap | hb+fxhash | hb+foldhash | vs best hashbrown |
 |---|---|---|---|---|
-| insert (random) | **58.2 µs** | 64.2 µs | 67.2 µs | **-9%** |
-| insert (serial) | **46.1 µs** | 58.5 µs | 63.9 µs | **-21%** |
-| grow_insert | **196.6 µs** | 212.3 µs | 225.9 µs | **-7%** |
-| lookup (random) | **30.9 µs** | 47.7 µs | 47.9 µs | **-35%** |
-| lookup (serial) | **29.4 µs** | 45.9 µs | 47.7 µs | **-36%** |
-| lookup_fail | **32.5 µs** | 36.0 µs | 39.1 µs | **-10%** |
-| insert_erase | **133.5 µs** | 179.5 µs | 185.2 µs | **-26%** |
-| iter | **8.1 µs** | 12.3 µs | 12.0 µs | **-32%** |
-| clone | 12.3 µs | 11.4 µs | 11.4 µs | +8% |
-| insert_bytes | 167.4 µs | 154.0 µs | 151.6 µs | +10% |
-| lookup_bytes | **104.4 µs** | 110.2 µs | 122.8 µs | **-5%** |
-| lookup_bytes_fail | **64.1 µs** | 66.0 µs | 71.5 µs | **-3%** |
-| grow_insert_bytes | 308.9 µs | 299.5 µs | 380.4 µs | +3% |
+| insert (random) | **57.4 µs** | 65.2 µs | 65.6 µs | **-12%** |
+| insert (serial) | **50.8 µs** | 60.2 µs | 63.6 µs | **-16%** |
+| grow_insert | **197.6 µs** | 207.5 µs | 226.1 µs | **-5%** |
+| lookup (random) | **28.4 µs** | 47.5 µs | 50.2 µs | **-40%** |
+| lookup (serial) | **26.8 µs** | 46.9 µs | 48.8 µs | **-43%** |
+| lookup_fail | **29.0 µs** | 35.8 µs | 39.7 µs | **-19%** |
+| insert_erase | **132.3 µs** | 180.9 µs | 189.0 µs | **-27%** |
+| iter | **8.3 µs** | 12.6 µs | 12.5 µs | **-33%** |
+| clone | **10.8 µs** | 11.6 µs | 11.7 µs | **-7%** |
+| insert_bytes | **128.9 µs** | 160.0 µs | 161.6 µs | **-19%** |
+| lookup_bytes | **109.8 µs** | 122.3 µs | 127.1 µs | **-10%** |
+| lookup_bytes_fail | **67.1 µs** | 73.1 µs | 80.5 µs | **-8%** |
+| grow_insert_bytes | **292.3 µs** | 316.0 µs | 333.3 µs | **-8%** |
 
-Setup: Intel Core i5-11400F, Linux, `target-cpu=native` (from `.cargo/config.toml`), criterion 0.5, `cargo bench --bench bench`.
-`*_bytes` benchmarks use 16-byte `Vec<u8>` keys, the rest use random or serial `usize` keys. `insert_bytes` reuses one warm table, clears it and clones the keys outside the timing, so it measures the table and not `malloc`. probemap uses its default hasher, with the same `FxBuildHasher` as `hb+fxhash` the byte results are: insert_bytes +9%, lookup_bytes -5%, lookup_bytes_fail -4%, grow_insert_bytes +3% (the `probemap_fx` rows in the bench).
+### Plain x86-64
+
+The default build when no `target-cpu` is set, SSE2 only.
+
+![benchmarks, plain x86-64 build](docs/bench-baseline.svg)
+
+| Benchmark | probemap | hb+fxhash | hb+foldhash | vs best hashbrown |
+|---|---|---|---|---|
+| insert (random) | **61.7 µs** | 69.0 µs | 70.2 µs | **-11%** |
+| insert (serial) | **57.5 µs** | 63.3 µs | 70.5 µs | **-9%** |
+| grow_insert | **192.5 µs** | 213.0 µs | 232.3 µs | **-10%** |
+| lookup (random) | **31.6 µs** | 46.8 µs | 50.0 µs | **-32%** |
+| lookup (serial) | **31.4 µs** | 47.3 µs | 49.9 µs | **-34%** |
+| lookup_fail | **34.9 µs** | 42.0 µs | 43.6 µs | **-17%** |
+| insert_erase | **137.0 µs** | 184.8 µs | 188.2 µs | **-26%** |
+| iter | **10.1 µs** | 12.5 µs | 12.5 µs | **-19%** |
+| clone | **11.3 µs** | 13.0 µs | 13.0 µs | **-13%** |
+| insert_bytes | **128.8 µs** | 156.7 µs | 168.6 µs | **-18%** |
+| lookup_bytes | **111.6 µs** | 121.7 µs | 129.9 µs | **-8%** |
+| lookup_bytes_fail | **68.7 µs** | 75.5 µs | 83.3 µs | **-9%** |
+| grow_insert_bytes | 311.9 µs | 310.2 µs | 334.7 µs | +1% |
+
+### Setup
+
+Linux, criterion 0.5, both builds on the same machine, pinned to one core:
+
+```sh
+cargo bench --bench bench -- --warm-up-time 1 --measurement-time 3
+RUSTFLAGS="-C target-cpu=x86-64" cargo bench --bench bench -- --warm-up-time 1 --measurement-time 3
+```
+
+The first one takes `target-cpu=native` from `.cargo/config.toml`.
+`*_bytes` benchmarks use 16-byte `Vec<u8>` keys, the rest use random or serial `usize` keys. `insert_bytes` reuses one warm table, clears it and clones the keys outside the timing, so it measures the table and not `malloc`. probemap uses its default hasher, with the same `FxBuildHasher` as `hb+fxhash` the byte results are: insert_bytes -19%, lookup_bytes -14%, lookup_bytes_fail -5%, grow_insert_bytes -6% on native and insert_bytes -17%, lookup_bytes -5%, lookup_bytes_fail -7%, grow_insert_bytes -8% on plain x86-64 (the `probemap_fx` rows in the bench).
 All tables fit in CPU cache at this size, results for tables much larger than cache may differ.
 Single runs move by a few percent depending on where the linker puts the hot loops, compare with that in mind.
 
