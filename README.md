@@ -273,7 +273,7 @@ the entire slots array is a single `memcpy` — no per-element loop, no rehash.
 ## Caveats
 
 - **Hash quality.** The default hasher is fast, not DoS-resistant. Use `RandomState` for untrusted keys
-- **Long insert/remove churn.** Removed slots stay as tombstones until the table is cleaned or grows, this keeps `scan` fast. When new keys keep replacing removed ones in a big table with free space (about 500 000 values), hashbrown is up to 15% faster. Overwriting existing keys leaves no tombstones
+- **Long insert/remove churn.** Removed slots stay as tombstones until the table is cleaned or grows, this keeps `scan` fast. When new keys keep replacing removed ones in a big table (300 000 - 700 000 values), hashbrown is about 5-10% faster over a long run, and the gap is bigger around the moment the table grows. Overwriting existing keys leaves no tombstones
 
 ## Requirements
 
